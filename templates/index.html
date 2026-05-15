@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestor de Tareas</title>
+    <style>
+        /* Reset básico y variables de color */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f2f5;
+            min-height: 100vh;
+            padding: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+
+        /* Formulario para crear tareas */
+        .formulario {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            max-width: 600px;
+            margin: 0 auto 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-crear { background: #007bff; color: white; width: 100%; margin-top: 8px; }
+        .btn-completar { background: #28a745; color: white; }
+        .btn-eliminar { background: #dc3545; color: white; }
+
+        /* Lista de tareas */
+        .lista {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .tarea {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Tarea completada se ve diferente */
+        .tarea.completada { opacity: 0.6; text-decoration: line-through; }
+
+        .tarea-info h3 { color: #333; margin-bottom: 4px; }
+        .tarea-info p { color: #777; font-size: 13px; }
+        .tarea-botones { display: flex; gap: 8px; }
+    </style>
+</head>
+<body>
+    <h1>✅ Gestor de Tareas</h1>
+
+    <!-- Formulario para crear tareas -->
+    <div class="formulario">
+        <h3>Nueva tarea</h3>
+        <input type="text" id="titulo" placeholder="Título de la tarea" />
+        <textarea id="descripcion" placeholder="Descripción (opcional)" rows="2"></textarea>
+        <button class="btn-crear" onclick="crearTarea()">➕ Crear tarea</button>
+    </div>
+
+    <!-- Lista de tareas -->
+    <div class="lista" id="lista"></div>
+
+    <script>
+        // Carga todas las tareas al abrir la página
+        async function cargarTareas() {
+            const response = await fetch("/tareas");
+            const tareas = await response.json();
+            
+            const lista = document.getElementById("lista");
+            lista.innerHTML = "";
+            
+            // Si no hay tareas mostramos un mensaje
+            if (tareas.length === 0) {
+                lista.innerHTML = "<p style='text-align:center;color:#777'>No hay tareas aún</p>";
+                return;
+            }
+
+            // Creamos un elemento HTML por cada tarea
+            tareas.forEach(tarea => {
+                lista.innerHTML += `
+                    <div class="tarea ${tarea.completada ? 'completada' : ''}">
+                        <div class="tarea-info">
+                            <h3>${tarea.titulo}</h3>
+                            <p>${tarea.descripcion || "Sin descripción"}</p>
+                        </div>
+                        <div class="tarea-botones">
+                            <button class="btn-completar" onclick="completar(${tarea.id}, ${tarea.completada})">
+                                ${tarea.completada ? "↩️" : "✅"}
+                            </button>
+                            <button class="btn-eliminar" onclick="eliminar(${tarea.id})">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Crear tarea nueva via POST
+        async function crearTarea() {
+            const titulo = document.getElementById("titulo").value.trim();
+            const descripcion = document.getElementById("descripcion").value.trim();
+            
+            if (!titulo) {
+                alert("El título es obligatorio");
+                return;
+            }
+
+            await fetch("/tareas", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ titulo, descripcion })
+            });
+
+            // Limpiamos el formulario y recargamos
+            document.getElementById("titulo").value = "";
+            document.getElementById("descripcion").value = "";
+            cargarTareas();
+        }
+
+        // Marcar como completada o descompletada via PUT
+        async function completar(id, estadoActual) {
+            await fetch(`/tareas/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ completada: estadoActual ? 0 : 1 })
+            });
+            cargarTareas();
+        }
+
+        // Eliminar tarea via DELETE
+        async function eliminar(id) {
+            await fetch(`/tareas/${id}`, { method: "DELETE" });
+            cargarTareas();
+        }
+
+        // Permite crear tarea presionando Enter en el título
+        document.getElementById("titulo").addEventListener("keypress", function(e) {
+            if (e.key === "Enter") crearTarea();
+        });
+
+        // Carga las tareas al inicio
+        cargarTareas();
+    </script>
+</body>
+</html>

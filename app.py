@@ -1,5 +1,6 @@
 from flask import Flask, request, jsonify
 from database import crear_tabla, obtener_todas, obtener_una, crear, actualizar, eliminar
+from flask import Flask, request, jsonify, render_template
 
 app = Flask(__name__)
 crear_tabla()
@@ -53,6 +54,11 @@ def delete_tarea(id):
     eliminar(id)
     # 200 — operación exitosa
     return jsonify({"mensaje": "Tarea eliminada"}), 200
+
+# Sirve el frontend
+@app.route("/")
+def inicio():
+    return render_template("index.html")
 
 if __name__ == "__main__":
     app.run(debug=True)
